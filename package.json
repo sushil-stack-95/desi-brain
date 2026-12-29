@@ -1,0 +1,17 @@
+{
+  "name": "desi-race",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Desi Race & Dice Hub (Kaudi & Chaupar) - 2-6 player Indian race & dice games hub",
+  "scripts": {
+    "dev:web": "pnpm --filter @desi-race/web dev",
+    "dev:api": "pnpm --filter @desi-race/api start:dev",
+    "build": "pnpm -r build",
+    "test": "pnpm --filter @desi-race/game-engine test",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "packageManager": "pnpm@10.0.0"
+}

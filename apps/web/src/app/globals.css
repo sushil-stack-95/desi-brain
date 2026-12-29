@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #1c120c;
+    color: #fbf5ec;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+  }
+}
+
+@keyframes tokenPulse {
+  0%, 100% {
+    transform: translateY(-3px) scale(1);
+    opacity: 0.96;
+  }
+  50% {
+    transform: translateY(-7px) scale(1.13);
+    opacity: 1;
+  }
+}
+
+.token-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tokenPulse 0.95s ease-in-out infinite;
+}
+
+@keyframes diceTumble {
+  0% { transform: rotateX(0deg) rotateZ(0deg) scale(1); }
+  25% { transform: rotateX(28deg) rotateZ(-18deg) scale(1.14); }
+  50% { transform: rotateX(-24deg) rotateZ(16deg) scale(1.08); }
+  75% { transform: rotateX(18deg) rotateZ(-10deg) scale(1.12); }
+  100% { transform: rotateX(0deg) rotateZ(0deg) scale(1); }
+}
+
+.dice-tumble {
+  animation: diceTumble 0.34s ease-in-out infinite;
+}
+
+.board-3d-stage {
+  perspective: 1150px;
+  transform-style: preserve-3d;
+}
+
+.board-3d-tilted {
+  transform: rotateX(11deg) translateZ(0);
+  transform-origin: center center;
+  box-shadow:
+    0 12px 0 rgba(36, 18, 8, 0.92),
+    0 24px 44px rgba(0, 0, 0, 0.68),
+    inset 0 2px 3px rgba(255, 255, 255, 0.22);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+
+.board-3d-flat {
+  transform: rotateX(0deg);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+
+.safe-pb {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
