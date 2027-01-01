@@ -1,23 +1,24 @@
 services:
   mysql:
     image: mysql:8.4
-    container_name: desi-race-mysql
+    container_name: desi-brain-mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: desi_root_password
-      MYSQL_DATABASE: desi_race
-      MYSQL_USER: desi_user
-      MYSQL_PASSWORD: desi_password
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-desi_root_dev}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-desi_arena}
+      MYSQL_USER: ${MYSQL_USER:-desi_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-desi_app_dev}
     ports:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./infra/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./infra/mysql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
 
   redis:
     image: redis:7-alpine
-    container_name: desi-race-redis
+    container_name: desi-brain-redis
     restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "6379:6379"
     volumes:

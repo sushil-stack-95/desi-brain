@@ -1,20 +1,37 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller.js';
+import { ApiController } from './api.controller.js';
+import {
+  BaghBakriGateway,
+  Chaturanga4PGateway,
+  ChessGateway,
+  KaooaGateway,
+  NavakankariGateway,
+  PallanguzhiGateway,
+} from './gateways/arena.gateway.js';
 import {
   AshtaGateway,
   LudoGateway,
   MokshaGateway,
   PachisiGateway,
   VimaanamGateway,
-} from './gateways/game.gateways.js';
+} from './gateways/race.gateways.js';
+import { HealthController } from './health.controller.js';
+import { PersistenceService } from './persistence/persistence.service.js';
+import { RaceRoomService } from './rooms/race-room.service.js';
 import { RoomService } from './rooms/room.service.js';
-import { StateStoreService } from './store/state-store.service.js';
 
 @Module({
-  controllers: [AppController],
+  controllers: [HealthController, ApiController],
   providers: [
-    StateStoreService,
+    PersistenceService,
     RoomService,
+    RaceRoomService,
+    ChessGateway,
+    Chaturanga4PGateway,
+    NavakankariGateway,
+    BaghBakriGateway,
+    PallanguzhiGateway,
+    KaooaGateway,
     LudoGateway,
     AshtaGateway,
     PachisiGateway,

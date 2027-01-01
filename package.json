@@ -1,17 +1,20 @@
 {
-  "name": "desi-race",
-  "private": true,
+  "name": "desi-brain",
   "version": "0.1.0",
-  "description": "Desi Race & Dice Hub (Kaudi & Chaupar) - 2-6 player Indian race & dice games hub",
+  "private": true,
+  "description": "Desi Brain & Strategy Hub (Chaturanga & Chal / Desi Mind Arena)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
-    "dev:web": "pnpm --filter @desi-race/web dev",
-    "dev:api": "pnpm --filter @desi-race/api start:dev",
-    "build": "pnpm -r build",
-    "test": "pnpm --filter @desi-race/game-engine test",
-    "typecheck": "pnpm -r typecheck"
-  },
-  "engines": {
-    "node": ">=20.0.0"
-  },
-  "packageManager": "pnpm@10.0.0"
+    "dev:web": "npm --workspace=@desi-brain/web run dev",
+    "dev:api": "npm --workspace=@desi-brain/api run start:dev",
+    "build": "npm --workspace=@desi-brain/game-engine run build && npm --workspace=@desi-brain/race-engine run build && npm --workspace=@desi-brain/api run build && npm --workspace=@desi-brain/web run build",
+    "test": "npm --workspace=@desi-brain/game-engine run test && npm --workspace=@desi-brain/race-engine run test && npm --workspace=@desi-brain/api run test",
+    "typecheck": "npm --workspace=@desi-brain/game-engine run typecheck && npm --workspace=@desi-brain/race-engine run typecheck && npm --workspace=@desi-brain/api run typecheck && npm --workspace=@desi-brain/web run typecheck",
+    "android:sync": "npm --workspace=@desi-brain/game-engine run build && npm --workspace=@desi-brain/race-engine run build && npm --workspace=@desi-brain/web run cap:sync",
+    "android:apk": "npm --workspace=@desi-brain/game-engine run build && npm --workspace=@desi-brain/race-engine run build && npm --workspace=@desi-brain/web run android:apk",
+    "android:aab": "npm --workspace=@desi-brain/game-engine run build && npm --workspace=@desi-brain/race-engine run build && npm --workspace=@desi-brain/web run android:aab"
+  }
 }

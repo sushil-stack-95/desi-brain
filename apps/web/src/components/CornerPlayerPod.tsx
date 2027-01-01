@@ -5,7 +5,7 @@ import {
   type DiceRollResult,
   type GameKey,
   type PlayerState,
-} from '@desi-race/game-engine';
+} from '@desi-brain/race-engine';
 import { Bot, User } from 'lucide-react';
 import { LudoDie } from './LudoDie';
 

@@ -4,7 +4,7 @@ import type {
   BoardThemeKey,
   LanguageCode,
   TokenSkinKey,
-} from '@desi-race/game-engine';
+} from '@desi-brain/race-engine';
 import {
   Globe,
   Palette,
@@ -16,8 +16,8 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import type { PlayerProgression } from '@/lib/progression';
-import { BOARD_THEMES, TOKEN_SKINS } from '@/lib/themes';
+import type { RacePlayerProgression } from '@/lib/raceProgression';
+import { RACE_BOARD_THEMES, TOKEN_SKINS } from '@/lib/raceThemes';
 
 interface ArenaSettingsModalProps {
   open: boolean;
@@ -28,7 +28,7 @@ interface ArenaSettingsModalProps {
   onSelectTheme: (key: BoardThemeKey) => void;
   tokenSkin: TokenSkinKey;
   onSelectSkin: (key: TokenSkinKey) => void;
-  progression: PlayerProgression;
+  progression: RacePlayerProgression;
   is3dView: boolean;
   onToggle3d: () => void;
   autoMoveSingle: boolean;
@@ -186,7 +186,7 @@ export function ArenaSettingsModal({
             Board Theme
           </span>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-            {Object.values(BOARD_THEMES).map((t) => {
+            {Object.values(RACE_BOARD_THEMES).map((t) => {
               const unlocked = progression.unlockedThemes.includes(t.key);
               return (
                 <button

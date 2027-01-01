@@ -1,144 +1,146 @@
-export type GameKey = 'ludo' | 'ashta' | 'pachisi' | 'moksha' | 'vimaanam';
+export type GameKey =
+  | 'kaooa'
+  | 'navakankari'
+  | 'bagh_bakri'
+  | 'pallanguzhi'
+  | 'chess'
+  | 'chaturanga_4p';
 
-export type PlayMode = 'pass_and_play' | 'vs_bot' | 'private_room' | 'quick_match';
+export type BotDifficulty = 'beginner' | 'easy' | 'medium' | 'hard' | 'master';
 
-export type BotDifficulty = 'easy' | 'medium' | 'hard';
+export type GameMode =
+  | 'pass_and_play'
+  | 'bot'
+  | 'private_room'
+  | 'casual_online'
+  | 'ranked_online';
 
-export type LanguageCode = 'en' | 'hi' | 'hinglish';
+export type TimeControlKey = 'untimed' | 'bullet_1m' | 'blitz_3m' | 'blitz_5m' | 'rapid_10m';
 
-export type BoardThemeKey =
-  | 'warm_wood'
-  | 'terracotta'
-  | 'rangoli_chalk'
-  | 'royal_brass'
-  | 'minimalist_dark'
-  | 'neon_festival';
+export interface BoardPoint {
+  id: number;
+  x: number;
+  y: number;
+}
 
-export type TokenSkinKey = 'kaudi' | 'lakdi_goti' | 'pittal_paase' | 'glass_marble';
+export interface EngineMoveResult<S> {
+  valid: boolean;
+  state: S;
+  captured?: boolean;
+  formedMill?: boolean;
+  error?: string;
+}
 
-export type PlayerColor = 'crimson' | 'saffron' | 'emerald' | 'cobalt' | 'violet' | 'teal';
+export interface EloResult {
+  newRatingA: number;
+  newRatingB: number;
+  deltaA: number;
+  deltaB: number;
+}
 
-export const PLAYER_PALETTE: Record<
-  PlayerColor,
-  { hex: string; light: string; dark: string; label: string }
-> = {
-  crimson: { hex: '#D93829', light: '#FDE8E6', dark: '#8C1D13', label: 'Sindoor Red' },
-  saffron: { hex: '#E69F00', light: '#FFF4D6', dark: '#9A6700', label: 'Kesariya Gold' },
-  emerald: { hex: '#1F9D68', light: '#DFF7EC', dark: '#115E3E', label: 'Panna Green' },
-  cobalt: { hex: '#2563EB', light: '#E5EEFF', dark: '#173E99', label: 'Neel Blue' },
-  violet: { hex: '#8B5CF6', light: '#EFE9FF', dark: '#542CA8', label: 'Jamuni Violet' },
-  teal: { hex: '#0D9488', light: '#DFF7F4', dark: '#0B5E57', label: 'Morpankh Teal' },
-};
+/**
+ * Standard FIDE-style Elo update (K=32 for agile mobile matchmaking).
+ * scoreA: 1 for A win, 0.5 for draw, 0 for B win.
+ */
+export function calculateElo(
+  ratingA: number,
+  ratingB: number,
+  scoreA: 0 | 0.5 | 1,
+  kFactor = 32,
+): EloResult {
+  const expectedA = 1 / (1 + Math.pow(10, (ratingB - ratingA) / 400));
+  const expectedB = 1 - expectedA;
+  const scoreB = 1 - scoreA;
+  const deltaA = Math.round(kFactor * (scoreA - expectedA));
+  const deltaB = Math.round(kFactor * (scoreB - expectedB));
+  return {
+    newRatingA: Math.max(400, ratingA + deltaA),
+    newRatingB: Math.max(400, ratingB + deltaB),
+    deltaA,
+    deltaB,
+  };
+}
 
-export const SEAT_COLORS: PlayerColor[] = [
-  'crimson',
-  'emerald',
-  'saffron',
-  'cobalt',
-  'violet',
-  'teal',
+export interface GameMetadata {
+  key: GameKey;
+  players: string;
+  title: { en: string; hinglish: string; hi: string };
+  subtitle: { en: string; hinglish: string; hi: string };
+  badge: string;
+  estimatedMinutes: string;
+}
+
+export const GAME_ROSTER: GameMetadata[] = [
+  {
+    key: 'kaooa',
+    players: '2P Asymmetrical',
+    title: { en: 'Kaooa (Vulture & Crows)', hinglish: 'Kaooa (Baaz vs Kawwe)', hi: 'कौआ (बाज़ बनाम कौवे)' },
+    subtitle: {
+      en: '1 Vulture hunts 7 Crows on a 10-point star board',
+      hinglish: '1 Baaz aur 7 Kawwe ki star-board takkar',
+      hi: 'तारे जैसे 10-बिंदु बोर्ड पर 1 बाज़ और 7 कौवों की रणनीतिक जंग',
+    },
+    badge: 'Asymmetric Classic',
+    estimatedMinutes: '3–6 min',
+  },
+  {
+    key: 'navakankari',
+    players: '2P',
+    title: { en: 'Navakankari (Char-Bhar)', hinglish: 'Navakankari (Char-Bhar)', hi: 'नवकंकरी (चार-भर)' },
+    subtitle: {
+      en: 'Form 3-in-a-row mills across 6, 9, or 12 Men variants',
+      hinglish: '3-in-a-row mill banao aur opponent ki goti hatao',
+      hi: 'तीन गोटियों की कतार बनाकर विपक्षी की गोटी हटाएं',
+    },
+    badge: '6 / 9 / 12 Variants',
+    estimatedMinutes: '5–10 min',
+  },
+  {
+    key: 'bagh_bakri',
+    players: '2P Asymmetrical',
+    title: { en: 'Bagh-Bakri (Aadu Puli)', hinglish: 'Bagh-Bakri (3 Bagh vs 15 Bakri)', hi: 'बाघ-बकरी (आदु पुली)' },
+    subtitle: {
+      en: 'Tigers leap to capture while Goats coordinate a trap',
+      hinglish: 'Bagh chhalang lagaye, Bakri ghera bandi kare',
+      hi: 'बाघ छलांग से शिकार करे और बकरियाँ घेराबंदी करें',
+    },
+    badge: 'Standard & Mini',
+    estimatedMinutes: '5–10 min',
+  },
+  {
+    key: 'pallanguzhi',
+    players: '2P',
+    title: { en: 'Pallanguzhi (Alaguli Mane)', hinglish: 'Pallanguzhi (Seed Mancala)', hi: 'पल्लंगुली (अलगुली मने)' },
+    subtitle: {
+      en: 'South Indian relay seed-sowing & pit-capture duel',
+      hinglish: 'Bej baantne aur pit capture karne ka classic khel',
+      hi: 'बीज बोने और गड्ढे जीतने का पारंपरिक दक्षिण भारतीय खेल',
+    },
+    badge: '2×5 & 2×7 Pits',
+    estimatedMinutes: '4–8 min',
+  },
+  {
+    key: 'chess',
+    players: '2P',
+    title: { en: 'Classic Chess (Shatranj)', hinglish: 'Classic Chess (Shatranj)', hi: 'शतरंज (क्लासिक)' },
+    subtitle: {
+      en: 'Full 8×8 Chess with Bullet, Blitz, Rapid & Bot levels',
+      hinglish: '8×8 Chess with Bullet/Blitz/Rapid aur smart AI bot',
+      hi: 'बुलेट, ब्लिट्ज़ और रैपिड टाइम कंट्रोल के साथ 8×8 शतरंज',
+    },
+    badge: 'Bullet · Blitz · Rapid',
+    estimatedMinutes: '3–15 min',
+  },
+  {
+    key: 'chaturanga_4p',
+    players: '4P (FFA / 2v2)',
+    title: { en: '4-Player Chaturanga', hinglish: '4-Player Chaturanga (Chaturaji)', hi: 'चतुरंग (4 खिलाड़ी)' },
+    subtitle: {
+      en: 'Ancient Indian 4-army 8×8 warfare: Free-for-All or 2v2',
+      hinglish: 'Prachin Bharat ka 4-army 8×8 Chaturanga yuddh',
+      hi: 'प्राचीन भारतीय चार-सेना 8×8 युद्ध: फ्री-फॉर-ऑल या 2v2',
+    },
+    badge: '4P FFA / 2v2',
+    estimatedMinutes: '8–15 min',
+  },
 ];
-
-export interface PlayerSetup {
-  id: string;
-  name: string;
-  isBot: boolean;
-  botDifficulty?: BotDifficulty;
-  color?: PlayerColor;
-}
-
-export interface TokenState {
-  id: string;
-  playerId: string;
-  index: number;
-  /**
-   * Game-specific progress value:
-   * - Ludo: -1 = yard, 0..lastOuter = outer track, >lastOuter..home = home column/center
-   * - Ashta Chamma: -1 = off/start (or 0 = home cross), 0..max = spiral path
-   * - Moksha Patam: 0 = off-board start, 1..target = square number
-   */
-  progress: number;
-  finished: boolean;
-}
-
-export interface PlayerState {
-  id: string;
-  seatIndex: number;
-  name: string;
-  color: PlayerColor;
-  isBot: boolean;
-  botDifficulty: BotDifficulty;
-  hasCaptured: boolean;
-  finishedRank: number | null;
-  tokens: TokenState[];
-}
-
-export interface DiceRollResult {
-  kind: 'standard_die' | 'kaudi_4';
-  value: number;
-  shells?: boolean[];
-  grantsExtraTurn: boolean;
-  label: string;
-}
-
-export interface LegalMove {
-  tokenId: string;
-  fromProgress: number;
-  toProgress: number;
-  willCapture: boolean;
-  capturedTokenIds: string[];
-  willFinish: boolean;
-  specialEvent?: 'ladder' | 'snake' | 'enter_board' | 'home_stretch';
-  specialDestination?: number;
-}
-
-export interface LudoConfig {
-  gameKey: 'ludo';
-  playerCount: number;
-  gotiCount: 1 | 2 | 3 | 4;
-  mode: 'classic' | 'express';
-  safeZonesEnabled: boolean;
-  turnTimerSec: 0 | 10 | 20;
-}
-
-export interface AshtaConfig {
-  gameKey: 'ashta';
-  playerCount: number;
-  gotiCount: 2 | 3 | 4;
-  boardSize: 5 | 7;
-  captureCompulsory: boolean;
-  turnTimerSec: 0 | 10 | 20;
-}
-
-export interface MokshaConfig {
-  gameKey: 'moksha';
-  playerCount: number;
-  gotiCount: 1 | 2;
-  boardMode: 'classic_100' | 'fast_50';
-  bonusLadder: boolean;
-  turnTimerSec: 0 | 10 | 20;
-}
-
-export type ActiveGameConfig = LudoConfig | AshtaConfig | MokshaConfig;
-
-export interface GameLogEntry {
-  id: string;
-  playerId: string;
-  message: string;
-  timestamp: number;
-}
-
-export interface UnifiedGameState {
-  matchId: string;
-  gameKey: 'ludo' | 'ashta' | 'moksha';
-  config: ActiveGameConfig;
-  phase: 'awaiting_roll' | 'awaiting_move' | 'finished';
-  players: PlayerState[];
-  currentTurnIndex: number;
-  consecutiveBonusRolls: number;
-  lastRoll: DiceRollResult | null;
-  legalMoves: LegalMove[];
-  winnerIds: string[];
-  turnCount: number;
-  logs: GameLogEntry[];
-}

@@ -2,10 +2,11 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   output: 'export',
+  trailingSlash: true,
   images: {
     unoptimized: true,
   },
-  transpilePackages: ['@desi-race/game-engine'],
+  transpilePackages: ['@desi-brain/game-engine', '@desi-brain/race-engine'],
 };
 
 export default nextConfig;

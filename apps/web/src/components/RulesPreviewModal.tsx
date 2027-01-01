@@ -1,6 +1,6 @@
 'use client';
 
-import type { GameKey } from '@desi-race/game-engine';
+import type { GameKey } from '@desi-brain/race-engine';
 import { Sparkles, X } from 'lucide-react';
 
 interface RulesPreviewModalProps {

@@ -1,0 +1,21 @@
+{
+  "name": "Desi Brain & Chaupar Arena",
+  "short_name": "Desi Arena",
+  "description": "Indian strategy & race board games: Kaooa, Navakankari, Bagh-Bakri, Pallanguzhi, Chess, Chaturanga, Ludo, Ashta Chamma & Moksha Patam.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#17130d",
+  "theme_color": "#17130d",
+  "icons": [
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

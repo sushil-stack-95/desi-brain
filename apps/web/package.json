@@ -1,5 +1,5 @@
 {
-  "name": "@desi-race/web",
+  "name": "@desi-brain/web",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -7,30 +7,33 @@
     "build": "next build",
     "start": "next start -p 3000",
     "typecheck": "tsc --noEmit",
-    "cap:add:android": "npx cap add android",
-    "cap:sync": "next build && npx cap sync android"
+    "cap:sync": "next build && cap sync android && node -e \"require('fs').rmSync('android/app/src/main/assets/public/downloads', {recursive:true, force:true})\"",
+    "android:apk": "next build && cap sync android && node -e \"require('fs').rmSync('android/app/src/main/assets/public/downloads', {recursive:true, force:true})\" && cd android && gradlew.bat assembleDebug && cd .. && node -e \"const fs=require('fs');fs.mkdirSync('public/downloads',{recursive:true});fs.mkdirSync('out/downloads',{recursive:true});const s='android/app/build/outputs/apk/debug/app-debug.apk';fs.copyFileSync(s,'public/downloads/desi-arena.apk');fs.copyFileSync(s,'out/downloads/desi-arena.apk')\"",
+    "android:aab": "next build && cap sync android && node -e \"require('fs').rmSync('android/app/src/main/assets/public/downloads', {recursive:true, force:true})\" && cd android && gradlew.bat bundleRelease"
   },
   "dependencies": {
-    "@capacitor/android": "^7.2.0",
-    "@capacitor/app": "^7.0.1",
-    "@capacitor/core": "^7.2.0",
-    "@capacitor/haptics": "^7.0.1",
-    "@capacitor/share": "^7.0.1",
-    "@capacitor/status-bar": "^7.0.1",
-    "@desi-race/game-engine": "workspace:*",
+    "@capacitor-community/admob": "^9.1.2",
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/status-bar": "^9.0.3",
+    "@desi-brain/game-engine": "*",
+    "@desi-brain/race-engine": "*",
+    "chess.js": "^1.4.0",
     "lucide-react": "^0.511.0",
-    "next": "^15.3.2",
+    "next": "^15.3.3",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "socket.io-client": "^4.8.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^7.2.0",
+    "@capacitor/cli": "^9.2.1",
     "@tailwindcss/postcss": "^4.1.7",
-    "@types/node": "^22.14.0",
-    "@types/react": "^19.1.2",
-    "@types/react-dom": "^19.1.2",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.4",
+    "@types/react-dom": "^19.1.4",
     "tailwindcss": "^4.1.7",
-    "typescript": "^5.8.2"
+    "typescript": "^5.8.3"
   }
 }

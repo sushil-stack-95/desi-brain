@@ -1,0 +1,36 @@
+================================================================
+GOOGLE PLAY STORE LISTING DETAILS & METADATA
+Desi Brain & Strategy Hub (Chaturanga & Chal)
+================================================================
+
+1. APP TITLE (Max 30 characters):
+Desi Brain: Chaturanga & Chal
+
+2. SHORT DESCRIPTION (Max 80 characters):
+6 zero-luck Indian strategy games: Kaooa, Char-Bhar, Bagh-Bakri, Chess & more!
+
+3. FULL DESCRIPTION (Max 4000 characters):
+Welcome to Desi Brain & Strategy Hub (Chaturanga & Chal) — a clean, zero-luck collection of traditional Indian board games built for pure strategy, quick 3–15 minute matches, and offline or online play!
+
+6 CLASSIC & ASYMMETRICAL STRATEGY GAMES IN ONE APP:
+• Kaooa (Vulture & Crows): 1 agile Vulture hunts 7 Crows across a 10-point pentagram star board.
+• Navakankari (Char-Bhar): Form 3-in-a-row mills across 6-Men, 9-Men, and 12-Men diagonal boards with optional Flying Rule.
+• Bagh-Bakri (Aadu Puli Attam): Asymmetrical hunt where 3 Tigers leap to capture while 15 Goats coordinate a lockdown (Standard & Mini Fast variants).
+• Pallanguzhi (Alaguli Mane): Classic South Indian relay seed-sowing and pit-capture duel (2×5 & 2×7 pits, clockwise & counter-clockwise).
+• Classic Chess (Shatranj): Full 8×8 Chess with Bullet (1m), Blitz (3m/5m), Rapid (10m), pawn promotion picker, and 5 AI bot levels.
+• 4-Player Chaturanga (Chaturaji): Ancient Indian 4-army 8×8 warfare in Free-for-All or 2v2 Allies mode.
+
+FLEXIBLE MODES & MODERN HERITAGE UX:
+• Pass & Play (1 Phone): Fixed or Auto-Flip board per turn.
+• Offline AI Bots: Play anytime without internet.
+• Private Rooms & Online Matchmaking: Room codes + 7-second auto-bot fallback.
+• 5 Heritage Themes: Teak Wood, Royal Brass, Marble Slate, Terracotta, and Minimal Dark.
+• English, Hinglish & Hindi (हिन्दी): Full step-by-step rules, glowing valid-move hints, sound FX & haptics.
+
+================================================================
+TECHNICAL RELEASE INFO:
+================================================================
+• Application ID: in.desibrain.arena
+• Privacy Policy URL: https://desibrain.in/privacy-policy.html
+• Target SDK: 37 / Min SDK: 26
+• Version Code: 1 / Version Name: 1.0.0

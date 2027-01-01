@@ -7,13 +7,13 @@ import {
   type LudoConfig,
   type TokenSkinKey,
   type UnifiedGameState,
-} from '@desi-race/game-engine';
-import type { ThemePalette } from '@/lib/themes';
+} from '@desi-brain/race-engine';
+import type { RaceThemePalette } from '@/lib/raceThemes';
 import { TokenPiece } from './TokenPiece';
 
 interface LudoBoardSvgProps {
   state: UnifiedGameState;
-  theme: ThemePalette;
+  theme: RaceThemePalette;
   tokenSkin: TokenSkinKey;
   is3d?: boolean;
   onSelectToken: (tokenId: string) => void;
@@ -397,7 +397,7 @@ function SixArmLudoBoard({
   onSelectToken,
 }: {
   state: UnifiedGameState;
-  theme: ThemePalette;
+  theme: RaceThemePalette;
   tokenSkin: TokenSkinKey;
   is3d: boolean;
   selectableIds: Set<string>;

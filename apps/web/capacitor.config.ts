@@ -1,14 +1,19 @@
-const capacitorConfig = {
-  appId: 'in.kaudichaupar.desirace',
-  appName: 'Kaudi & Chaupar',
+import type { CapacitorConfig } from '@capacitor/cli';
+
+const isLocalDev = process.env.CAP_DEV === 'true';
+
+const config: CapacitorConfig = {
+  appId: 'in.desibrain.arena',
+  appName: 'Desi Brain Arena',
   webDir: 'out',
   server: {
-    androidScheme: 'http',
-    cleartext: true,
+    androidScheme: 'https',
+    ...(isLocalDev ? { cleartext: true } : {}),
   },
   android: {
-    allowMixedContent: true,
+    allowMixedContent: isLocalDev,
+    backgroundColor: '#17130d',
   },
 };
 
-export default capacitorConfig;
+export default config;

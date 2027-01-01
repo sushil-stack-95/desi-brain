@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Check, Copy, Crown, MessageSquare, MessageSquareOff, Share2 } from 'lucide-react';
-import { buildWhatsAppInviteUrl, shareRoomInvite } from '@/lib/mobile';
+import { buildWhatsAppInviteUrl, shareRoomInvite } from '@/lib/raceMobile';
 
 export interface LobbyMember {
   playerId: string;

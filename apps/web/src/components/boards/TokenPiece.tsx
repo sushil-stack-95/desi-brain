@@ -1,7 +1,7 @@
 'use client';
 
 import { useId } from 'react';
-import { PLAYER_PALETTE, type PlayerColor, type TokenSkinKey } from '@desi-race/game-engine';
+import { PLAYER_PALETTE, type PlayerColor, type TokenSkinKey } from '@desi-brain/race-engine';
 
 interface TokenPieceProps {
   cx: number;

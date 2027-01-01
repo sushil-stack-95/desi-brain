@@ -1,20 +1,23 @@
 {
-  "name": "@desi-race/api",
+  "name": "@desi-brain/api",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && node --test dist/rooms/room.service.test.js",
     "start": "node dist/main.js",
-    "start:dev": "nest start --watch",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "start:dev": "tsc -w -p tsconfig.json"
   },
   "dependencies": {
-    "@desi-race/game-engine": "workspace:*",
-    "@nestjs/common": "^11.0.12",
-    "@nestjs/core": "^11.0.12",
-    "@nestjs/platform-express": "^11.0.12",
-    "@nestjs/platform-socket.io": "^11.0.12",
-    "@nestjs/websockets": "^11.0.12",
+    "@desi-brain/game-engine": "*",
+    "@desi-brain/race-engine": "*",
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/platform-express": "^11.1.0",
+    "@nestjs/platform-socket.io": "^11.1.0",
+    "@nestjs/websockets": "^11.1.0",
     "ioredis": "^5.6.0",
     "mysql2": "^3.14.0",
     "reflect-metadata": "^0.2.2",
@@ -22,8 +25,7 @@
     "socket.io": "^4.8.1"
   },
   "devDependencies": {
-    "@nestjs/cli": "^11.0.5",
-    "@types/node": "^22.14.0",
-    "typescript": "^5.8.2"
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@desi-race/game-engine",
+  "name": "@desi-brain/game-engine",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -14,10 +14,14 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsc -p tsconfig.json && node --experimental-strip-types --test src/__tests__/*.test.ts"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0"
   },
   "devDependencies": {
-    "typescript": "^5.8.2"
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.2"
   }
 }

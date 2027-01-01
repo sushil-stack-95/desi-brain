@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Kaudi &amp; Chaupar</string>
-    <string name="title_activity_main">Kaudi &amp; Chaupar</string>
-    <string name="package_name">in.kaudichaupar.desirace</string>
-    <string name="custom_url_scheme">in.kaudichaupar.desirace</string>
+    <string name="app_name">Desi Brain Arena</string>
+    <string name="title_activity_main">Desi Brain Arena</string>
+    <string name="package_name">in.desibrain.arena</string>
+    <string name="custom_url_scheme">in.desibrain.arena</string>
 </resources>

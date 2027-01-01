@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   applyTurnMove,
   chooseBotMove,
@@ -19,18 +20,20 @@ import {
   type PlayerState,
   type TokenSkinKey,
   type UnifiedGameState,
-} from '@desi-race/game-engine';
+} from '@desi-brain/race-engine';
 import {
   ArrowLeft,
   Award,
   Bot,
   Coins,
   Crown,
+  Download,
   Gamepad2,
   Gift,
   Globe,
   Lock,
   Maximize2,
+  MessageSquarePlus,
   Minimize2,
   Palette,
   Play,
@@ -49,28 +52,31 @@ import {
   Zap,
 } from 'lucide-react';
 import type { Socket } from 'socket.io-client';
+import { ApkDownloadButton } from '@/components/ApkDownloadButton';
 import { ArenaSettingsModal } from '@/components/ArenaSettingsModal';
 import { AshtaBoardSvg } from '@/components/boards/AshtaBoardSvg';
 import { LudoBoardSvg } from '@/components/boards/LudoBoardSvg';
 import { MokshaBoardSvg } from '@/components/boards/MokshaBoardSvg';
 import { CornerPlayerPod } from '@/components/CornerPlayerPod';
+import { EarlyUserModal } from '@/components/EarlyUserModal';
 import { PrivateLobbyCard, type LobbyMember } from '@/components/PrivateLobbyCard';
 import { RulesPreviewModal } from '@/components/RulesPreviewModal';
-import { maybeShowPostMatchInterstitial, showRewardedAd } from '@/lib/ads';
-import { desiAudio } from '@/lib/audio';
-import { initMobileStatusBar, registerBackButtonHandler } from '@/lib/mobile';
+import { UserQueryModal } from '@/components/UserQueryModal';
+import { adMobManager } from '@/lib/admob';
+import { desiAudio } from '@/lib/raceAudio';
+import { initMobileStatusBar, isNativeMobile, registerBackButtonHandler } from '@/lib/raceMobile';
 import {
   canClaimDailyBonus,
-  DEFAULT_PROGRESSION,
+  DEFAULT_RACE_PROGRESSION,
   getTodayKey,
-  loadProgression,
-  saveProgression,
+  loadRaceProgression,
+  saveRaceProgression,
   SKIN_COSTS,
   THEME_COSTS,
-  type PlayerProgression,
-} from '@/lib/progression';
-import { connectGameSocket, getApiBaseUrl, setApiBaseUrl } from '@/lib/socket';
-import { BOARD_THEMES, TOKEN_SKINS } from '@/lib/themes';
+  type RacePlayerProgression,
+} from '@/lib/raceProgression';
+import { connectRaceSocket, getRaceApiBaseUrl, setRaceApiBaseUrl } from '@/lib/raceSocket';
+import { RACE_BOARD_THEMES, TOKEN_SKINS } from '@/lib/raceThemes';
 
 type ActiveTab = 'hub' | 'arena' | 'leaderboard' | 'customize';
 
@@ -112,9 +118,13 @@ export function DesiArenaApp() {
   const [fullStage, setFullStage] = useState(false);
   const [setupModalOpen, setSetupModalOpen] = useState(false);
   const [arenaSettingsOpen, setArenaSettingsOpen] = useState(false);
+  const [earlyModalOpen, setEarlyModalOpen] = useState(false);
+  const [queryModalOpen, setQueryModalOpen] = useState(false);
+  const [earlyEmail, setEarlyEmail] = useState<string | null>(null);
+  const [isNativeApp, setIsNativeApp] = useState(false);
 
   // Progression & Monetization
-  const [progression, setProgression] = useState<PlayerProgression>(DEFAULT_PROGRESSION);
+  const [progression, setProgression] = useState<RacePlayerProgression>(DEFAULT_RACE_PROGRESSION);
   const [adBusy, setAdBusy] = useState(false);
   const [doubleClaimedForMatch, setDoubleClaimedForMatch] = useState(false);
   const [previewGame, setPreviewGame] = useState<'pachisi' | 'vimaanam' | null>(null);
@@ -172,16 +182,27 @@ export function DesiArenaApp() {
   const [lbPeriod, setLbPeriod] = useState<'weekly' | 'all_time'>('weekly');
   const [leaderboard, setLeaderboard] = useState<LeaderboardRow[]>(FALLBACK_LEADERBOARD);
 
-  const theme = BOARD_THEMES[themeKey];
+  const theme = RACE_BOARD_THEMES[themeKey];
   const playerName = localNames[0] || 'Player 1';
 
   useEffect(() => {
     void initMobileStatusBar();
-    setProgression(loadProgression());
-    setServerUrlInput(getApiBaseUrl());
+    void adMobManager.initialize();
+    void adMobManager.showBanner();
+    setProgression(loadRaceProgression());
+    setServerUrlInput(getRaceApiBaseUrl());
+    setIsNativeApp(isNativeMobile());
 
     if (typeof window !== 'undefined') {
-      const codeParam = new URLSearchParams(window.location.search).get('room');
+      const savedEarly = window.localStorage.getItem('desi_race_early_email_v1');
+      if (savedEarly) setEarlyEmail(savedEarly);
+      const params = new URLSearchParams(window.location.search);
+      const codeParam = params.get('room');
+      const gameParam = params.get('game');
+      if (gameParam === 'ludo' || gameParam === 'ashta' || gameParam === 'moksha') {
+        setSelectedGame(gameParam);
+        setSetupModalOpen(true);
+      }
       if (codeParam) {
         setPlayMode('private_room');
         setRoomCodeInput(codeParam.toUpperCase().slice(0, 6));
@@ -194,6 +215,14 @@ export function DesiArenaApp() {
   useEffect(() => {
     let cleanup = () => {};
     void registerBackButtonHandler(() => {
+      if (queryModalOpen) {
+        setQueryModalOpen(false);
+        return true;
+      }
+      if (earlyModalOpen) {
+        setEarlyModalOpen(false);
+        return true;
+      }
       if (arenaSettingsOpen) {
         setArenaSettingsOpen(false);
         return true;
@@ -215,7 +244,7 @@ export function DesiArenaApp() {
       cleanup = fn;
     });
     return () => cleanup();
-  }, [tab, previewGame, setupModalOpen, arenaSettingsOpen]);
+  }, [tab, previewGame, setupModalOpen, arenaSettingsOpen, earlyModalOpen, queryModalOpen]);
 
   useEffect(() => {
     desiAudio.sfxEnabled = sfxOn;
@@ -234,10 +263,10 @@ export function DesiArenaApp() {
     }
   }, [playerCount, humanCount]);
 
-  const updateProgression = useCallback((updater: (prev: PlayerProgression) => PlayerProgression) => {
+  const updateProgression = useCallback((updater: (prev: RacePlayerProgression) => RacePlayerProgression) => {
     setProgression((prev) => {
       const next = updater(prev);
-      saveProgression(next);
+      saveRaceProgression(next);
       return next;
     });
   }, []);
@@ -245,7 +274,7 @@ export function DesiArenaApp() {
   // Fetch filtered leaderboard
   useEffect(() => {
     if (tab !== 'leaderboard') return;
-    fetch(`${getApiBaseUrl()}/api/leaderboard?game=${lbGame}&period=${lbPeriod}`)
+    fetch(`${getRaceApiBaseUrl()}/api/leaderboard?game=${lbGame}&period=${lbPeriod}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data?.entries?.length) {
@@ -417,6 +446,24 @@ export function DesiArenaApp() {
     [playMode, humanCount, localNames, botDifficulty],
   );
 
+  const handleRestartCurrentMatch = useCallback(() => {
+    const active = displayState ?? gameState;
+    if (!active) return;
+
+    if (lobby?.code && lobby.hostPlayerId === localPlayerIdRef.current && socketRef.current) {
+      socketRef.current.emit('room:start', {
+        code: lobby.code,
+        playerId: localPlayerIdRef.current,
+      });
+      setEventBanner('Match Restarted!');
+      return;
+    }
+
+    const hasBots = active.players.some((p) => p.isBot);
+    launchOfflineConfig(active.config, hasBots ? 'vs_bot' : 'pass_and_play');
+    setEventBanner('Match Restarted!');
+  }, [displayState, gameState, lobby, launchOfflineConfig]);
+
   const startQuickPreset = (preset: 'ludo_4p' | 'ashta_5x5' | 'moksha_50') => {
     if (preset === 'ludo_4p') {
       setSelectedGame('ludo');
@@ -470,7 +517,7 @@ export function DesiArenaApp() {
   const connectAndJoinOnline = useCallback(
     (action: 'create' | 'join' | 'quick_match') => {
       socketRef.current?.disconnect();
-      const socket = connectGameSocket(selectedGame);
+      const socket = connectRaceSocket(selectedGame);
       socketRef.current = socket;
       const cfg = buildActiveConfig();
       const myId = localPlayerIdRef.current;
@@ -704,9 +751,9 @@ export function DesiArenaApp() {
       matchesPlayed: prev.matchesPlayed + 1,
     }));
 
-    void maybeShowPostMatchInterstitial();
+    void adMobManager.showCappedInterstitial();
 
-    fetch(`${getApiBaseUrl()}/api/matches/record`, {
+    fetch(`${getRaceApiBaseUrl()}/api/matches/record`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -744,12 +791,20 @@ export function DesiArenaApp() {
     setEventBanner(`+${bonus} Daily Coins!`);
   };
 
+  const triggerRewarded = async (): Promise<boolean> => {
+    let rewarded = false;
+    await adMobManager.showRewardedAd(() => {
+      rewarded = true;
+    });
+    return rewarded;
+  };
+
   const handleRewardedCoins = async (amount: number, placement: string) => {
     if (adBusy) return;
     setAdBusy(true);
-    const res = await showRewardedAd(placement);
+    const rewarded = await triggerRewarded();
     setAdBusy(false);
-    if (res.rewarded) {
+    if (rewarded) {
       updateProgression((prev) => ({ ...prev, coins: prev.coins + amount }));
       desiAudio.playVictoryChime();
       if (placement === 'match_double') setDoubleClaimedForMatch(true);
@@ -765,9 +820,9 @@ export function DesiArenaApp() {
     if (viaAd) {
       if (adBusy) return;
       setAdBusy(true);
-      const res = await showRewardedAd(`unlock_theme_${key}`);
+      const rewarded = await triggerRewarded();
       setAdBusy(false);
-      if (res.rewarded) {
+      if (rewarded) {
         updateProgression((p) => ({ ...p, unlockedThemes: [...p.unlockedThemes, key] }));
         setThemeKey(key);
         desiAudio.playVictoryChime();
@@ -794,9 +849,9 @@ export function DesiArenaApp() {
     if (viaAd) {
       if (adBusy) return;
       setAdBusy(true);
-      const res = await showRewardedAd(`unlock_skin_${key}`);
+      const rewarded = await triggerRewarded();
       setAdBusy(false);
-      if (res.rewarded) {
+      if (rewarded) {
         updateProgression((p) => ({ ...p, unlockedSkins: [...p.unlockedSkins, key] }));
         setTokenSkin(key);
         desiAudio.playVictoryChime();
@@ -891,20 +946,56 @@ export function DesiArenaApp() {
     >
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-amber-200/10 bg-black/45 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-orange-700 flex items-center justify-center shadow-lg">
-              <Crown className="w-4 h-4 text-amber-50" />
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-orange-700 flex items-center justify-center shadow-lg">
+                <Crown className="w-4 h-4 text-amber-50" />
+              </div>
+              <div>
+                <h1 className="text-sm sm:text-base font-extrabold tracking-tight leading-none">
+                  Kaudi &amp; Chaupar
+                </h1>
+                <p className="text-[10px] text-amber-200/70">Desi Race &amp; Dice Hub</p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-sm sm:text-base font-extrabold tracking-tight leading-none">
-                Kaudi &amp; Chaupar
-              </h1>
-              <p className="text-[10px] text-amber-200/70">Desi Race &amp; Dice Hub</p>
-            </div>
+
+            {/* Unified Hub Switcher */}
+            <nav
+              aria-label="Arena Hub Switcher"
+              className="flex items-center rounded-xl border border-amber-200/15 bg-black/35 p-0.5 text-[10px] font-bold sm:text-[11px]"
+            >
+              <Link
+                href="/"
+                className="rounded-lg px-2 py-1 text-amber-200/80 transition hover:bg-white/10 hover:text-amber-50 sm:px-2.5"
+              >
+                Home
+              </Link>
+              <Link
+                href="/strategy"
+                className="rounded-lg px-2 py-1 text-amber-200/80 transition hover:bg-white/10 hover:text-amber-50 sm:px-2.5"
+              >
+                Brain &amp; Strategy
+              </Link>
+              <span className="rounded-lg bg-amber-500 px-2 py-1 text-amber-950 shadow-sm sm:px-2.5">
+                Race &amp; Dice
+              </span>
+            </nav>
           </div>
 
           <div className="flex items-center gap-1.5">
+            <ApkDownloadButton compact />
+            {!isNativeApp && (
+              <button
+                type="button"
+                onClick={() => setEarlyModalOpen(true)}
+                className="px-2.5 py-1 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-[11px] font-extrabold flex items-center gap-1 shadow"
+                title="Download Android App (Early User)"
+              >
+                <Download className="w-3 h-3" />
+                <span>{earlyEmail ? 'Early User ✓' : 'Get App'}</span>
+              </button>
+            )}
             {/* Coin Wallet Pill */}
             <div className="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/35 text-xs font-extrabold text-amber-200 flex items-center gap-1">
               <Coins className="w-3.5 h-3.5 text-amber-400" />
@@ -1117,6 +1208,56 @@ export function DesiArenaApp() {
                 })}
               </div>
             </section>
+
+            {/* Early Access Android Download Banner (Web Only) */}
+            {!isNativeApp && (
+              <section
+                className="rounded-2xl border border-emerald-400/30 p-3.5 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+                style={{ background: 'linear-gradient(120deg, rgba(16,185,129,0.16), rgba(217,119,6,0.14))' }}
+              >
+                <div>
+                  <p className="text-xs sm:text-sm font-extrabold text-emerald-200 flex items-center gap-1.5">
+                    <Download className="w-4 h-4 text-emerald-400" />
+                    Download Kaudi &amp; Chaupar Android App
+                  </p>
+                  <p className="text-[11px] sm:text-xs text-amber-100/80 mt-0.5">
+                    {earlyEmail
+                      ? `Registered (${earlyEmail}) — Play Store Beta link jald hi bhejenge!`
+                      : 'Early User banein: apna email dein aur Play Store Beta download link + 500 Bonus Coins paayein.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEarlyModalOpen(true)}
+                  className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-extrabold text-xs shrink-0 shadow"
+                >
+                  {earlyEmail ? 'Early User Joined ✓' : 'Become Early User'}
+                </button>
+              </section>
+            )}
+
+            {/* User Query / Feedback & Admin Link Strip */}
+            <section className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-black/25 px-4 py-3 text-xs">
+              <div className="flex items-center gap-2 text-amber-100/80">
+                <MessageSquarePlus className="w-4 h-4 text-amber-400 shrink-0" />
+                <span>Have a bug, rule suggestion, or question?</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setQueryModalOpen(true)}
+                  className="px-3 py-1.5 rounded-xl bg-amber-500 text-amber-950 font-extrabold text-xs"
+                >
+                  Send Query
+                </button>
+                <Link
+                  href="/admin"
+                  className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 font-semibold text-xs text-amber-200/85"
+                >
+                  Admin
+                </Link>
+              </div>
+            </section>
           </>
         )}
 
@@ -1140,7 +1281,7 @@ export function DesiArenaApp() {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setIs3dView((v) => !v)}
@@ -1160,6 +1301,15 @@ export function DesiArenaApp() {
                   >
                     {fullStage ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
                     <span>{fullStage ? 'Show Panel' : 'Full Mode'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRestartCurrentMatch}
+                    className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/10 hover:bg-white/20 border border-white/15 text-amber-100 flex items-center gap-1"
+                    title="Restart match"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Restart</span>
                   </button>
                   <button
                     type="button"
@@ -1309,7 +1459,7 @@ export function DesiArenaApp() {
                     )}
                     <button
                       type="button"
-                      onClick={() => launchOfflineConfig(buildActiveConfig(boardState.gameKey))}
+                      onClick={handleRestartCurrentMatch}
                       className="px-4 py-2 rounded-xl bg-amber-500 text-amber-950 font-bold text-xs flex items-center gap-1.5"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
@@ -1340,7 +1490,7 @@ export function DesiArenaApp() {
                   </h3>
                   <button
                     type="button"
-                    onClick={() => launchOfflineConfig(buildActiveConfig(boardState.gameKey))}
+                    onClick={handleRestartCurrentMatch}
                     className="text-xs text-amber-200/80 hover:text-amber-100 flex items-center gap-1"
                   >
                     <RefreshCw className="w-3 h-3" />
@@ -1465,7 +1615,7 @@ export function DesiArenaApp() {
                 <h2 className="text-base font-bold">Board Themes (Modern Heritage)</h2>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {Object.values(BOARD_THEMES).map((t) => {
+                {Object.values(RACE_BOARD_THEMES).map((t) => {
                   const unlocked = progression.unlockedThemes.includes(t.key);
                   const cost = THEME_COSTS[t.key];
                   return (
@@ -2038,7 +2188,7 @@ export function DesiArenaApp() {
                   value={serverUrlInput}
                   onChange={(e) => {
                     setServerUrlInput(e.target.value);
-                    setApiBaseUrl(e.target.value);
+                    setRaceApiBaseUrl(e.target.value);
                   }}
                   placeholder="Server URL (e.g. http://192.168.1.10:4005)"
                   className="flex-1 px-3 py-1.5 rounded-xl bg-black/35 border border-white/15 text-xs font-mono"
@@ -2152,12 +2302,27 @@ export function DesiArenaApp() {
         hapticsOn={hapticsOn}
         onToggleHaptics={() => setHapticsOn((v) => !v)}
         onOpenGameSetup={() => setSetupModalOpen(true)}
-        onRestartMatch={() => {
-          if (boardState) launchOfflineConfig(buildActiveConfig(boardState.gameKey));
-        }}
+        onRestartMatch={handleRestartCurrentMatch}
       />
 
       <RulesPreviewModal gameKey={previewGame} onClose={() => setPreviewGame(null)} />
+      <EarlyUserModal
+        open={earlyModalOpen}
+        onClose={() => setEarlyModalOpen(false)}
+        savedEmail={earlyEmail}
+        onRegistered={(email) => {
+          setEarlyEmail(email);
+          if (typeof window !== 'undefined') {
+            window.localStorage.setItem('desi_race_early_email_v1', email);
+          }
+        }}
+      />
+      <UserQueryModal
+        open={queryModalOpen}
+        onClose={() => setQueryModalOpen(false)}
+        defaultName={playerName}
+        appSource="desi_race"
+      />
     </div>
   );
 }

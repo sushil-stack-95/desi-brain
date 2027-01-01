@@ -1,0 +1,21 @@
+FROM node:22-alpine AS builder
+WORKDIR /app
+COPY package.json package-lock.json* tsconfig.base.json ./
+COPY packages/game-engine/package.json packages/game-engine/
+COPY apps/api/package.json apps/api/
+RUN npm ci --workspace=@desi-brain/game-engine --workspace=@desi-brain/api --include-workspace-root
+COPY packages/game-engine packages/game-engine
+COPY apps/api apps/api
+RUN npm --workspace=@desi-brain/game-engine run build && npm --workspace=@desi-brain/api run build
+
+FROM node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=builder /app/package.json ./
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/packages/game-engine/package.json ./packages/game-engine/
+COPY --from=builder /app/packages/game-engine/dist ./packages/game-engine/dist
+COPY --from=builder /app/apps/api/package.json ./apps/api/
+COPY --from=builder /app/apps/api/dist ./apps/api/dist
+EXPOSE 4000
+CMD ["node", "apps/api/dist/main.js"]

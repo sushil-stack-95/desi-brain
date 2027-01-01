@@ -1,6 +1,6 @@
 'use client';
 
-import type { DiceRollResult } from '@desi-race/game-engine';
+import type { DiceRollResult } from '@desi-brain/race-engine';
 
 interface LudoDieProps {
   value: number;
