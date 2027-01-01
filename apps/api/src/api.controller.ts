@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Headers, Param, Patch, Post, Query } from '@nestjs/common';
+import { timingSafeEqual } from 'node:crypto';
+import { Body, Controller, Get, Headers, Ip, Param, Patch, Post, Query } from '@nestjs/common';
 import {
   PersistenceService,
   type InventoryItem,
@@ -19,37 +20,40 @@ const VALID_GAMES = new Set<UnifiedGameKey>([
   'vimaanam',
 ]);
 
-interface RaceStoredStats {
-  username: string;
-  gameKey: 'ludo' | 'ashta' | 'moksha';
-  elo: number;
-  wins: number;
-  winStreak: number;
-}
-
-const INITIAL_RACE_STATS: RaceStoredStats[] = [
-  { username: 'ChauparUstad_99', gameKey: 'ludo', elo: 1640, wins: 84, winStreak: 7 },
-  { username: 'GalliChampion', gameKey: 'ludo', elo: 1585, wins: 71, winStreak: 5 },
-  { username: 'KaudiKing_IN', gameKey: 'ashta', elo: 1610, wins: 63, winStreak: 6 },
-  { username: 'ChowkaRani', gameKey: 'ashta', elo: 1525, wins: 52, winStreak: 4 },
-  { username: 'MeeraDice', gameKey: 'moksha', elo: 1540, wins: 58, winStreak: 4 },
-  { username: 'HostelLudoPro', gameKey: 'ludo', elo: 1410, wins: 42, winStreak: 2 },
-  { username: 'SeedhiMaster', gameKey: 'moksha', elo: 1460, wins: 39, winStreak: 3 },
-];
-
-function badgeForRace(stats: RaceStoredStats): string {
-  if (stats.elo >= 1600) return 'Chaupar Ustad';
-  if (stats.gameKey === 'ashta') return 'Ashta Master';
-  if (stats.gameKey === 'moksha') return 'Moksha Seeker';
-  if (stats.winStreak >= 5) return 'Galli Champion';
-  return 'Express Ace';
-}
-
 @Controller('api')
 export class ApiController {
-  private readonly raceStats: RaceStoredStats[] = [...INITIAL_RACE_STATS];
+  private readonly rateBuckets = new Map<string, number[]>();
 
   constructor(private readonly persistence: PersistenceService) {}
+
+  private checkRateLimit(bucketKey: string, maxRequests: number, windowMs = 60_000): boolean {
+    const now = Date.now();
+    const hits = (this.rateBuckets.get(bucketKey) ?? []).filter((t) => now - t < windowMs);
+    if (hits.length >= maxRequests) {
+      this.rateBuckets.set(bucketKey, hits);
+      return false;
+    }
+    hits.push(now);
+    this.rateBuckets.set(bucketKey, hits);
+    return true;
+  }
+
+  private verifyAdminKey(adminKey?: string): { ok: true } | { ok: false; error: string } {
+    const configured = process.env.ADMIN_KEY;
+    if (!configured && process.env.NODE_ENV === 'production') {
+      return { ok: false, error: 'ADMIN_KEY is not configured on the server' };
+    }
+    const expected = configured ?? 'desi-admin-123';
+    if (!adminKey) {
+      return { ok: false, error: 'Invalid admin key' };
+    }
+    const a = Buffer.from(adminKey);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !timingSafeEqual(a, b)) {
+      return { ok: false, error: 'Invalid admin key' };
+    }
+    return { ok: true };
+  }
 
   @Post('auth/guest')
   async createGuest(
@@ -65,30 +69,18 @@ export class ApiController {
 
   // Specific route declared BEFORE :gameKey wildcard route
   @Get('leaderboard/race')
-  raceLeaderboard(
+  async raceLeaderboard(
     @Query('game') game: 'all' | 'ludo' | 'ashta' | 'moksha' = 'all',
     @Query('period') period: 'weekly' | 'all_time' = 'weekly',
   ) {
-    const filtered =
-      game === 'all' ? this.raceStats : this.raceStats.filter((s) => s.gameKey === game);
-    const multiplier = period === 'all_time' ? 1.15 : 1;
-    const entries = [...filtered]
-      .sort((a, b) => b.elo - a.elo || b.wins - a.wins)
-      .slice(0, 20)
-      .map((item, idx) => ({
-        rank: idx + 1,
-        username: item.username,
-        gameKey: item.gameKey,
-        badge: badgeForRace(item),
-        elo: Math.round(item.elo * (period === 'all_time' ? 1.03 : 1)),
-        wins: Math.round(item.wins * multiplier),
-        winStreak: item.winStreak,
-      }));
-    return { game, period, entries };
+    const safeGame = game === 'ludo' || game === 'ashta' || game === 'moksha' ? game : 'all';
+    const safePeriod = period === 'all_time' ? 'all_time' : 'weekly';
+    const entries = await this.persistence.getRaceLeaderboard(safeGame, safePeriod);
+    return { game: safeGame, period: safePeriod, entries };
   }
 
   @Post('matches/record')
-  recordRaceMatch(
+  async recordRaceMatch(
     @Body()
     body: {
       username: string;
@@ -96,32 +88,9 @@ export class ApiController {
       won: boolean;
     },
   ) {
-    const name = (body?.username || 'Guest').trim().slice(0, 32);
     const gameKey =
       body?.gameKey === 'ashta' || body?.gameKey === 'moksha' ? body.gameKey : 'ludo';
-    const existing = this.raceStats.find(
-      (s) => s.username.toLowerCase() === name.toLowerCase() && s.gameKey === gameKey,
-    );
-
-    if (existing) {
-      existing.elo = Math.max(800, existing.elo + (body?.won ? 24 : -10));
-      if (body?.won) {
-        existing.wins += 1;
-        existing.winStreak += 1;
-      } else {
-        existing.winStreak = 0;
-      }
-    } else {
-      this.raceStats.push({
-        username: name,
-        gameKey,
-        elo: body?.won ? 1024 : 990,
-        wins: body?.won ? 1 : 0,
-        winStreak: body?.won ? 1 : 0,
-      });
-    }
-
-    return { ok: true, coinsEarned: body?.won ? 100 : 25 };
+    return this.persistence.recordRaceMatchResult(body?.username, gameKey, Boolean(body?.won));
   }
 
   @Get('leaderboard/:gameKey')
@@ -173,12 +142,18 @@ export class ApiController {
 
   @Post('early-access')
   async registerEarlyAccess(
+    @Ip() ip: string,
+    @Headers('x-forwarded-for') forwardedFor: string | undefined,
     @Body()
     body: {
       email?: string;
       appSource?: 'desi_race' | 'desi_brain' | 'both';
     },
   ) {
+    const clientIp = (forwardedFor?.split(',')[0]?.trim() || ip || 'unknown').slice(0, 64);
+    if (!this.checkRateLimit(`early:${clientIp}`, 10, 60_000)) {
+      return { ok: false, error: 'Too many requests. Please wait a minute and try again.' };
+    }
     const appSource =
       body?.appSource === 'desi_brain' || body?.appSource === 'both'
         ? body.appSource
@@ -188,6 +163,8 @@ export class ApiController {
 
   @Post('queries')
   async submitQuery(
+    @Ip() ip: string,
+    @Headers('x-forwarded-for') forwardedFor: string | undefined,
     @Body()
     body: {
       name?: string;
@@ -197,15 +174,17 @@ export class ApiController {
       appSource?: 'desi_race' | 'desi_brain';
     },
   ) {
+    const clientIp = (forwardedFor?.split(',')[0]?.trim() || ip || 'unknown').slice(0, 64);
+    if (!this.checkRateLimit(`query:${clientIp}`, 6, 60_000)) {
+      return { ok: false, error: 'Too many submissions. Please wait a minute and try again.' };
+    }
     return this.persistence.submitUserQuery(body ?? {});
   }
 
   @Get('admin/overview')
   async getAdminOverview(@Headers('x-admin-key') adminKey?: string) {
-    const expected = process.env.ADMIN_KEY ?? 'desi-admin-123';
-    if (adminKey !== expected) {
-      return { ok: false, error: 'Invalid admin key' };
-    }
+    const auth = this.verifyAdminKey(adminKey);
+    if (!auth.ok) return auth;
     const overview = await this.persistence.getAdminOverview();
     return { ok: true, ...overview };
   }
@@ -216,10 +195,8 @@ export class ApiController {
     @Headers('x-admin-key') adminKey: string | undefined,
     @Body() body: { status?: 'open' | 'resolved' },
   ) {
-    const expected = process.env.ADMIN_KEY ?? 'desi-admin-123';
-    if (adminKey !== expected) {
-      return { ok: false, error: 'Invalid admin key' };
-    }
+    const auth = this.verifyAdminKey(adminKey);
+    if (!auth.ok) return auth;
     const nextStatus = body?.status === 'resolved' ? 'resolved' : 'open';
     return this.persistence.updateUserQueryStatus(id, nextStatus);
   }

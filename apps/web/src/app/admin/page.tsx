@@ -34,7 +34,7 @@ interface UserQueryItem {
 const ADMIN_KEY_STORAGE = 'desi_race_admin_key_v1';
 
 export default function AdminPage() {
-  const [adminKey, setAdminKey] = useState('desi-admin-123');
+  const [adminKey, setAdminKey] = useState('');
   const [authed, setAuthed] = useState(false);
   const [activeSection, setActiveSection] = useState<'queries' | 'early'>('queries');
   const [statusFilter, setStatusFilter] = useState<'all' | 'open' | 'resolved'>('all');
@@ -87,15 +87,7 @@ export default function AdminPage() {
         setQueries([...(data.queries ?? []), ...localQueries]);
         setEarlySignups([...(data.earlyAccessList ?? []), ...localEarly]);
       } catch {
-        // Offline / API stopped fallback for local inspection
-        if (keyToUse === 'desi-admin-123') {
-          setAuthed(true);
-          setQueries(localQueries);
-          setEarlySignups(localEarly);
-          setError('Backend offline — showing locally cached items only.');
-        } else {
-          setError('Unable to reach backend API.');
-        }
+        setError('Unable to reach backend API. Please make sure the server is running.');
       } finally {
         setLoading(false);
       }
@@ -200,9 +192,6 @@ export default function AdminPage() {
               placeholder="Enter ADMIN_KEY"
               className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-sm outline-none focus:border-amber-400"
             />
-            <p className="text-[11px] text-amber-200/65">
-              Default local dev key: <code>desi-admin-123</code>
-            </p>
             {error && <p className="text-xs text-rose-300">{error}</p>}
             <button
               type="submit"

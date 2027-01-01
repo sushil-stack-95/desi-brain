@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from 'next';
+import { AnalyticsScript } from '@/components/AnalyticsScript';
+import { OfflineBanner } from '@/components/OfflineBanner';
 import { SITE_META, SITE_URL } from '@/lib/siteConfig';
 import './globals.css';
 
@@ -113,6 +115,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{ __html: JSON.stringify(GLOBAL_JSON_LD) }}
         />
         {children}
+        <OfflineBanner />
+        <AnalyticsScript />
       </body>
     </html>
   );

@@ -61,11 +61,6 @@ export function SiteFooter() {
                 Terms of Use
               </Link>
             </li>
-            <li>
-              <Link href="/admin" className="underline-offset-2 hover:underline">
-                Admin
-              </Link>
-            </li>
           </ul>
         </div>
       </div>
